@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Minutes Log - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .view-container {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .page-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .page-header h1 {
+            color: #1a73e8;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .page-header p {
+            color: #666;
+            font-size: 16px;
+        }
+        .filters-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .filter-group {
+            margin-bottom: 15px;
+        }
+        .filter-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .filter-group input:focus,
+        .filter-group select:focus {
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+            outline: none;
+        }
+        .minutes-list {
+            display: grid;
+            gap: 20px;
+        }
+        .minutes-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        .minutes-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .minutes-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+        .minutes-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin: 0;
+        }
+        .minutes-meta {
+            display: flex;
+            gap: 15px;
+            color: #666;
+            font-size: 14px;
+        }
+        .minutes-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .minutes-meta i {
+            color: #1a73e8;
+        }
+        .minutes-content {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .minutes-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+        .participants-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .participant-tag {
+            background: #e3f2fd;
+            color: #1a73e8;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .view-details-btn {
+            background: none;
+            border: none;
+            color: #1a73e8;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .view-details-btn:hover {
+            color: #1557b0;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        .modal-content {
+            position: relative;
+            background: white;
+            width: 90%;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 12px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #666;
+            cursor: pointer;
+        }
+        .modal-header {
+            margin-bottom: 20px;
+        }
+        .modal-title {
+            font-size: 24px;
+            color: #333;
+            margin: 0 0 10px 0;
+        }
+        .modal-meta {
+            display: flex;
+            gap: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+        .modal-section {
+            margin-bottom: 20px;
+        }
+        .modal-section h3 {
+            color: #333;
+            font-size: 16px;
+            margin: 0 0 10px 0;
+        }
+        .modal-section p {
+            color: #666;
+            font-size: 14px;
+            margin: 0;
+            white-space: pre-wrap;
+        }
+        .action-items-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .action-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .action-item:last-child {
+            border-bottom: none;
+        }
+        .action-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+        }
+        .action-item.completed {
+            color: #666;
+            text-decoration: line-through;
+        }
+        .no-minutes {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 16px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>Dashboard</h1>
+            <button class="toggle-btn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-users"></i>
+                    <span>Members</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="add-member.html">Add Member</a>
+                    <a href="view-members.html">View Members</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-star"></i>
+                    <span>Points</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="view-points.html">View Points</a>
+                    <a href="add-points.html">Add Points</a>
+                    <a href="points-history.html">History</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-clock"></i>
+                    <span>Minutes Tracker</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="minutes-track.html">Track Time</a>
+                    <a href="minutes-view.html" class="active">View Log</a>
+                    <a href="minutes-reports.html">Reports</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-user-check"></i>
+                    <span>Attendance</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="attendance-mark.html">Mark Attendance</a>
+                    <a href="attendance-view.html">View Records</a>
+                    <a href="attendance-stats.html">Statistics</a>
+                </div>
+            </div>
+        </nav>
+    </div>
+    <main class="content">
+        <div class="view-container">
+            <div class="page-header">
+                <h1>Minutes Log</h1>
+                <p>View and manage meeting minutes and activity records</p>
+            </div>
+
+            <div class="filters-section">
+                <div class="filters-grid">
+                    <div class="filter-group">
+                        <label for="searchInput">Search</label>
+                        <input type="text" id="searchInput" placeholder="Search by name or type...">
+                    </div>
+                    <div class="filter-group">
+                        <label for="typeFilter">Activity Type</label>
+                        <select id="typeFilter">
+                            <option value="">All Types</option>
+                            <option value="meeting">Chapter Meeting</option>
+                            <option value="project">Project Work</option>
+                            <option value="competition">Competition Prep</option>
+                            <option value="training">Training Session</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="dateFilter">Date Range</label>
+                        <input type="date" id="dateFilter">
+                    </div>
+                    <div class="filter-group">
+                        <label for="participantFilter">Participant</label>
+                        <select id="participantFilter">
+                            <option value="">All Participants</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="minutes-list" id="minutesList">
+                <!-- Minutes cards will be populated here -->
+            </div>
+        </div>
+    </main>
+
+    <div id="minutesModal" class="modal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle"></h2>
+                <div class="modal-meta" id="modalMeta"></div>
+            </div>
+            <div class="modal-section">
+                <h3>Purpose/Agenda</h3>
+                <p id="modalPurpose"></p>
+            </div>
+            <div class="modal-section">
+                <h3>Notes</h3>
+                <p id="modalNotes"></p>
+            </div>
+            <div class="modal-section">
+                <h3>Action Items</h3>
+                <ul class="action-items-list" id="modalActionItems"></ul>
+            </div>
+            <div class="modal-section">
+                <h3>Participants</h3>
+                <div class="participants-list" id="modalParticipants"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Sidebar functionality
+            const navItems = document.querySelectorAll('.nav-item');
+            const toggleBtn = document.querySelector('.toggle-btn');
+            const sidebar = document.querySelector('.sidebar');
+            const content = document.querySelector('.content');
+            
+            navItems.forEach(item => {
+                const navLink = item.querySelector('.nav-link');
+                navLink.addEventListener('click', () => {
+                    navItems.forEach(otherItem => {
+                        if (otherItem !== item && otherItem.classList.contains('active')) {
+                            otherItem.classList.remove('active');
+                        }
+                    });
+                    item.classList.toggle('active');
+                });
+            });
+            
+            toggleBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('active');
+                content.classList.toggle('shifted');
+            });
+            
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.nav-item')) {
+                    navItems.forEach(item => {
+                        item.classList.remove('active');
+                    });
+                }
+            });
+
+            // Load participants for filter
+            loadParticipants();
+
+            // Initial display
+            displayMinutes();
+
+            // Event listeners for filters
+            document.getElementById('searchInput').addEventListener('input', displayMinutes);
+            document.getElementById('typeFilter').addEventListener('change', displayMinutes);
+            document.getElementById('dateFilter').addEventListener('change', displayMinutes);
+            document.getElementById('participantFilter').addEventListener('change', displayMinutes);
+
+            // Listen for changes from other pages
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'minutes') {
+                    displayMinutes();
+                }
+            });
+
+            window.addEventListener('minutesDataChanged', () => {
+                displayMinutes();
+            });
+        });
+
+        function loadParticipants() {
+            const members = JSON.parse(localStorage.getItem('members')) || [];
+            const participantFilter = document.getElementById('participantFilter');
+            
+            participantFilter.innerHTML = '<option value="">All Participants</option>' +
+                members.map(member => `
+                    <option value="${member.email}">${member.name}</option>
+                `).join('');
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function displayMinutes() {
+            const minutes = JSON.parse(localStorage.getItem('minutes')) || [];
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const typeFilter = document.getElementById('typeFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+            const participantFilter = document.getElementById('participantFilter').value;
+
+            let filtered = minutes;
+
+            // Apply filters
+            if (searchTerm) {
+                filtered = filtered.filter(minute => 
+                    minute.activityName.toLowerCase().includes(searchTerm) ||
+                    minute.activityType.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            if (typeFilter) {
+                filtered = filtered.filter(minute => 
+                    minute.activityType === typeFilter
+                );
+            }
+
+            if (dateFilter) {
+                filtered = filtered.filter(minute => 
+                    minute.startTime.startsWith(dateFilter)
+                );
+            }
+
+            if (participantFilter) {
+                filtered = filtered.filter(minute => 
+                    minute.participants.includes(participantFilter)
+                );
+            }
+
+            // Sort by most recent first
+            filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            const minutesList = document.getElementById('minutesList');
+
+            if (filtered.length === 0) {
+                minutesList.innerHTML = `
+                    <div class="no-minutes">
+                        <i class="fas fa-clipboard-list" style="font-size: 48px; color: #ccc; margin-bottom: 20px;"></i>
+                        <p>No minutes found</p>
+                    </div>
+                `;
+                return;
+            }
+
+            minutesList.innerHTML = filtered.map((minute, index) => `
+                <div class="minutes-card" onclick="showDetails(${index})">
+                    <div class="minutes-header">
+                        <h3 class="minutes-title">${minute.activityName}</h3>
+                        <div class="minutes-meta">
+                            <span><i class="fas fa-clock"></i> ${minute.duration}</span>
+                            <span><i class="fas fa-calendar"></i> ${formatDate(minute.startTime)}</span>
+                        </div>
+                    </div>
+                    <div class="minutes-content">${minute.purpose}</div>
+                    <div class="minutes-footer">
+                        <div class="participants-list">
+                            ${minute.participants.map(email => {
+                                const member = JSON.parse(localStorage.getItem('members'))
+                                    .find(m => m.email === email);
+                                return member ? `
+                                    <div class="participant-tag">
+                                        <i class="fas fa-user"></i>
+                                        ${member.name}
+                                    </div>
+                                ` : '';
+                            }).join('')}
+                        </div>
+                        <button class="view-details-btn">
+                            View Details <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showDetails(index) {
+            const minutes = JSON.parse(localStorage.getItem('minutes')) || [];
+            const minute = minutes[index];
+            const members = JSON.parse(localStorage.getItem('members')) || [];
+
+            document.getElementById('modalTitle').textContent = minute.activityName;
+            document.getElementById('modalMeta').innerHTML = `
+                <span><i class="fas fa-clock"></i> ${minute.duration}</span>
+                <span><i class="fas fa-calendar"></i> ${formatDate(minute.startTime)}</span>
+                <span><i class="fas fa-tag"></i> ${minute.activityType}</span>
+            `;
+            document.getElementById('modalPurpose').textContent = minute.purpose;
+            document.getElementById('modalNotes').textContent = minute.notes || 'No notes available';
+
+            // Action items
+            const actionItemsList = document.getElementById('modalActionItems');
+            actionItemsList.innerHTML = minute.actionItems.map(item => `
+                <li class="action-item ${item.completed ? 'completed' : ''}">
+                    <input type="checkbox" ${item.completed ? 'checked' : ''} disabled>
+                    <span>${item.text}</span>
+                </li>
+            `).join('');
+
+            // Participants
+            const participantsList = document.getElementById('modalParticipants');
+            participantsList.innerHTML = minute.participants.map(email => {
+                const member = members.find(m => m.email === email);
+                return member ? `
+                    <div class="participant-tag">
+                        <i class="fas fa-user"></i>
+                        ${member.name}
+                    </div>
+                ` : '';
+            }).join('');
+
+            document.getElementById('minutesModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('minutesModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('minutesModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html> 
