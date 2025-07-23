@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Time - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .track-container {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .page-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .page-header h1 {
+            color: #1a73e8;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .page-header p {
+            color: #666;
+            font-size: 16px;
+        }
+        .track-form {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+            outline: none;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+        .time-inputs {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .time-select {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            min-width: 120px;
+            cursor: pointer;
+            background: white;
+        }
+        .time-select:focus {
+            border-color: #1a73e8;
+            outline: none;
+        }
+        .duration-display {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .duration-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1a73e8;
+        }
+        .duration-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .participants-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+        .participants-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .participants-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .participant-card {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .participant-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .participant-card.selected {
+            border-color: #1a73e8;
+            background: #e8f0fe;
+        }
+        .participant-avatar {
+            width: 32px;
+            height: 32px;
+            background: #e3f2fd;
+            color: #1a73e8;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+        .participant-info {
+            flex: 1;
+        }
+        .participant-name {
+            font-weight: 500;
+            color: #333;
+        }
+        .selected-count {
+            background: #1a73e8;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        .search-participants {
+            position: relative;
+            margin-bottom: 15px;
+        }
+        .search-participants input {
+            width: 100%;
+            padding: 10px 15px;
+            padding-left: 35px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .search-participants i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+        }
+        .participant-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .filter-chip {
+            padding: 6px 12px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 16px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .filter-chip:hover {
+            background: #f5f5f5;
+        }
+        .filter-chip.active {
+            background: #1a73e8;
+            color: white;
+            border-color: #1a73e8;
+        }
+        .submit-btn {
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .submit-btn:hover {
+            background-color: #1557b0;
+            transform: translateY(-1px);
+        }
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+        .success-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: none;
+            animation: slideIn 0.3s ease-out;
+            z-index: 1000;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .template-select {
+            margin-bottom: 20px;
+        }
+        .template-select select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+        .template-select select:focus {
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+            outline: none;
+        }
+        .action-items {
+            margin-top: 20px;
+        }
+        .action-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .action-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+        }
+        .action-item input[type="text"] {
+            flex: 1;
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .add-action-btn {
+            background: none;
+            border: none;
+            color: #1a73e8;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 10px;
+        }
+        .add-action-btn:hover {
+            color: #1557b0;
+        }
+        .meeting-type-bar {
+            /* Remove custom styles so it matches .form-group */
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>Dashboard</h1>
+            <button class="toggle-btn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-users"></i>
+                    <span>Members</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="add-member.html">Add Member</a>
+                    <a href="view-members.html">View Members</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-star"></i>
+                    <span>Points</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="view-points.html">View Points</a>
+                    <a href="add-points.html">Add Points</a>
+                    <a href="points-history.html">History</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-clock"></i>
+                    <span>Minutes Tracker</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="minutes-track.html" class="active">Track Time</a>
+                    <a href="minutes-view.html">View Log</a>
+                    <a href="minutes-reports.html">Reports</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-user-check"></i>
+                    <span>Attendance</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="attendance-mark.html">Mark Attendance</a>
+                    <a href="attendance-view.html">View Records</a>
+                    <a href="attendance-stats.html">Statistics</a>
+                </div>
+            </div>
+        </nav>
+    </div>
+    <main class="content">
+        <div class="track-container">
+            <div class="page-header">
+                <h1>Track Time</h1>
+                <p>Record meeting minutes and track activity time for DECA chapter events</p>
+            </div>
+
+            <form id="trackForm" class="track-form">
+                <!-- Removed Meeting Template select -->
+
+                <div class="form-grid">
+                    <!-- Removed Meeting/Activity Name input -->
+
+                    <div class="form-group full-width">
+                        <label for="activityType">Meeting Type</label>
+                        <select id="activityType" required>
+                            <option value="">Select type...</option>
+                            <option value="chapter">Chapter Meeting</option>
+                            <option value="competition">Competition Meeting</option>
+                            <option value="officer">Officer Meeting</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="activityDate">Date</label>
+                        <input type="date" id="activityDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Time</label>
+                        <div class="time-inputs">
+                            <select class="time-select" id="startTime" required>
+                                <option value="">Start Time</option>
+                            </select>
+                            <span>to</span>
+                            <select class="time-select" id="endTime" required>
+                                <option value="">End Time</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <div class="duration-display">
+                            <div class="duration-value" id="duration">0:00</div>
+                            <div class="duration-label">Duration</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="purpose">Purpose/Agenda</label>
+                        <textarea id="purpose" required placeholder="Enter the purpose and agenda for this meeting/activity"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Participants</label>
+                        <div class="participants-section">
+                            <div class="participants-header">
+                                <h3>Select Participants</h3>
+                                <span class="selected-count" id="selectedCount">0 selected</span>
+                            </div>
+                            <div class="search-participants">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="participantSearch" placeholder="Search participants...">
+                            </div>
+                            <div class="participants-grid" id="participantsGrid">
+                                <!-- Participants will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="notes">Meeting Notes</label>
+                        <textarea id="notes" placeholder="Enter detailed notes from the meeting/activity"></textarea>
+                    </div>
+
+                    <!-- Removed Action Items section -->
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    <i class="fas fa-save"></i> Save Minutes
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <div id="successMessage" class="success-message">
+        Minutes saved successfully!
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Sidebar functionality
+            const navItems = document.querySelectorAll('.nav-item');
+            const toggleBtn = document.querySelector('.toggle-btn');
+            const sidebar = document.querySelector('.sidebar');
+            const content = document.querySelector('.content');
+            let editIndex = null;
+
+            // Check for edit param
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('edit')) {
+                editIndex = parseInt(urlParams.get('edit'));
+                const minutes = JSON.parse(localStorage.getItem('minutes')) || [];
+                const entry = minutes[editIndex];
+                if (entry) {
+                    // Pre-fill form fields
+                    document.getElementById('activityType').value = entry.activityType || '';
+                    document.getElementById('activityDate').value = entry.activityDate || '';
+                    document.getElementById('startTime').value = entry.startTime || '';
+                    document.getElementById('endTime').value = entry.endTime || '';
+                    document.getElementById('purpose').value = entry.purpose || '';
+                    document.getElementById('notes').value = entry.notes || '';
+                    setTimeout(() => calculateDuration(), 100); // Ensure duration updates
+                    // Pre-select participants after they are loaded
+                    setTimeout(() => {
+                        if (entry.participants && Array.isArray(entry.participants)) {
+                            document.querySelectorAll('.participant-card').forEach(card => {
+                                if (entry.participants.includes(card.dataset.email)) {
+                                    card.classList.add('selected');
+                                }
+                            });
+                            updateSelectedCount();
+                        }
+                    }, 300);
+                }
+            }
+            
+            navItems.forEach(item => {
+                const navLink = item.querySelector('.nav-link');
+                navLink.addEventListener('click', () => {
+                    navItems.forEach(otherItem => {
+                        if (otherItem !== item && otherItem.classList.contains('active')) {
+                            otherItem.classList.remove('active');
+                        }
+                    });
+                    item.classList.toggle('active');
+                });
+            });
+            
+            toggleBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('active');
+                content.classList.toggle('shifted');
+            });
+            
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.nav-item')) {
+                    navItems.forEach(item => {
+                        item.classList.remove('active');
+                    });
+                }
+            });
+
+            // Initialize time selects
+            initializeTimeSelects();
+
+            // Load members
+            const members = JSON.parse(localStorage.getItem('members')) || [];
+            displayParticipants(members);
+
+            // Search functionality
+            document.getElementById('participantSearch').addEventListener('input', () => {
+                displayParticipants(members);
+            });
+
+            // Filter functionality
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    displayParticipants(members);
+                });
+            });
+
+            // Form submission
+            const trackForm = document.getElementById('trackForm');
+            trackForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveMinutes(editIndex);
+            });
+        });
+
+        function initializeTimeSelects() {
+            const startSelect = document.getElementById('startTime');
+            const endSelect = document.getElementById('endTime');
+            
+            // Generate time options (30-minute intervals)
+            for (let hour = 0; hour < 24; hour++) {
+                for (let minute = 0; minute < 60; minute += 30) {
+                    const time = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+                    const displayTime = new Date(`2000-01-01T${time}`).toLocaleTimeString([], { 
+                        hour: 'numeric', 
+                        minute: '2-digit',
+                        hour12: true 
+                    });
+                    
+                    startSelect.add(new Option(displayTime, time));
+                    endSelect.add(new Option(displayTime, time));
+                }
+            }
+
+            // Set default times
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMinute = Math.ceil(now.getMinutes() / 30) * 30;
+            
+            const startTime = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`;
+            const endTime = `${(currentHour + 1).toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`;
+            
+            startSelect.value = startTime;
+            endSelect.value = endTime;
+
+            // Set default date to today
+            document.getElementById('activityDate').valueAsDate = new Date();
+        }
+
+        function displayParticipants(members) {
+            const grid = document.getElementById('participantsGrid');
+            const searchTerm = document.getElementById('participantSearch').value.toLowerCase();
+            
+            const filteredMembers = members.filter(member => 
+                member.name.toLowerCase().includes(searchTerm) || 
+                member.email.toLowerCase().includes(searchTerm)
+            );
+
+            grid.innerHTML = filteredMembers.map(member => `
+                <div class="participant-card" data-email="${member.email}">
+                    <div class="participant-avatar">
+                        ${member.name.split(' ').map(n => n[0]).join('')}
+                    </div>
+                    <div class="participant-info">
+                        <div class="participant-name">${member.name}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Add click handlers
+            document.querySelectorAll('.participant-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    card.classList.toggle('selected');
+                    updateSelectedCount();
+                });
+            });
+        }
+
+        function updateSelectedCount() {
+            const selected = document.querySelectorAll('.participant-card.selected').length;
+            document.getElementById('selectedCount').textContent = `${selected} selected`;
+        }
+
+        function calculateDuration() {
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            let durationText = '0:00';
+            if (startTime && endTime) {
+                const start = new Date(`2000-01-01T${startTime}`);
+                const end = new Date(`2000-01-01T${endTime}`);
+                let duration = (end - start) / 60000; // duration in minutes
+                if (duration < 0) duration += 24 * 60; // handle overnight
+                const hours = Math.floor(duration / 60);
+                const minutes = Math.floor(duration % 60);
+                durationText = `${hours}:${minutes.toString().padStart(2, '0')}`;
+            }
+            document.getElementById('duration').textContent = durationText;
+            return durationText;
+        }
+
+        // Add event listeners for time changes
+        ['startTime', 'endTime'].forEach(id => {
+            document.getElementById(id).addEventListener('change', calculateDuration);
+        });
+
+        function saveMinutes(editIndex) {
+            // Validate date and time
+            const activityDate = document.getElementById('activityDate').value;
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            if (!activityDate || !startTime || !endTime) {
+                alert('Please select a valid date, start time, and end time.');
+                return;
+            }
+            // Combine date and time into a local ISO string for correct display
+            const startDateTime = new Date(activityDate + 'T' + startTime).toISOString();
+            const duration = calculateDuration();
+            const formData = {
+                activityType: document.getElementById('activityType').value,
+                activityDate: activityDate,
+                startTime: startTime,
+                endTime: endTime,
+                startDateTime: startDateTime,
+                duration: duration,
+                purpose: document.getElementById('purpose').value,
+                notes: document.getElementById('notes').value,
+                participants: Array.from(document.querySelectorAll('.participant-card.selected'))
+                    .map(card => card.dataset.email),
+                timestamp: new Date().toISOString()
+            };
+            const minutes = JSON.parse(localStorage.getItem('minutes')) || [];
+            if (typeof editIndex === 'number' && !isNaN(editIndex) && minutes[editIndex]) {
+                // Update existing entry
+                minutes[editIndex] = formData;
+            } else {
+                // Add new entry
+                minutes.push(formData);
+            }
+            localStorage.setItem('minutes', JSON.stringify(minutes));
+            window.dispatchEvent(new Event('minutesDataChanged'));
+            const successMessage = document.getElementById('successMessage');
+            successMessage.style.display = 'block';
+            setTimeout(() => {
+                successMessage.style.display = 'none';
+            }, 3000);
+            document.getElementById('trackForm').reset();
+            initializeTimeSelects();
+            calculateDuration();
+            // Optionally redirect back to view log after edit
+            if (typeof editIndex === 'number' && !isNaN(editIndex)) {
+                setTimeout(() => { window.location.href = 'minutes-view.html'; }, 500);
+            }
+        }
+    </script>
+</body>
+</html> 

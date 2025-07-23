@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>Dashboard</h1>
+            <button class="toggle-btn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-users"></i>
+                    <span>Members</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="add-member.html">Add Member</a>
+                    <a href="view-members.html">View Members</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-star"></i>
+                    <span>Points</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="view-points.html">View Points</a>
+                    <a href="points-history.html">History</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-clock"></i>
+                    <span>Minutes Tracker</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="#">Track Time</a>
+                    <a href="#">View Log</a>
+                    <a href="#">Reports</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-user-check"></i>
+                    <span>Attendance</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="#">Mark Attendance</a>
+                    <a href="#">View Records</a>
+                    <a href="#">Statistics</a>
+                </div>
+            </div>
+        </nav>
+    </div>
+    <main class="content">
+        <h1>Welcome to the Dashboard</h1>
+        <p>Select an option from the sidebar to get started.</p>
+    </main>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get all nav items
+            const navItems = document.querySelectorAll('.nav-item');
+            const toggleBtn = document.querySelector('.toggle-btn');
+            const sidebar = document.querySelector('.sidebar');
+            const content = document.querySelector('.content');
+            
+            // Handle dropdown toggles
+            navItems.forEach(item => {
+                const navLink = item.querySelector('.nav-link');
+                navLink.addEventListener('click', () => {
+                    // Close other dropdowns
+                    navItems.forEach(otherItem => {
+                        if (otherItem !== item && otherItem.classList.contains('active')) {
+                            otherItem.classList.remove('active');
+                        }
+                    });
+                    
+                    // Toggle current dropdown
+                    item.classList.toggle('active');
+                });
+            });
+            
+            // Handle sidebar toggle for mobile
+            toggleBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('active');
+                content.classList.toggle('shifted');
+            });
+            
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.nav-item')) {
+                    navItems.forEach(item => {
+                        item.classList.remove('active');
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

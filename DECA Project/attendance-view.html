@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Attendance Records - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .records-container {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .page-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .page-header h1 {
+            color: #1a73e8;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .page-header p {
+            color: #666;
+            font-size: 16px;
+        }
+        .filters-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        .filter-group {
+            margin-bottom: 15px;
+        }
+        .filter-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .filter-group input:focus,
+        .filter-group select:focus {
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+            outline: none;
+        }
+        .records-list {
+            display: grid;
+            gap: 15px;
+        }
+        .record-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .record-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .record-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+        .record-date {
+            color: #666;
+            font-size: 14px;
+        }
+        .record-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .detail-item i {
+            color: #1a73e8;
+            font-size: 16px;
+        }
+        .detail-label {
+            color: #666;
+            font-size: 14px;
+        }
+        .detail-value {
+            color: #333;
+            font-weight: 500;
+        }
+        .attendance-summary {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+        .summary-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .summary-item.present {
+            background: #e6f4ea;
+            color: #34a853;
+        }
+        .summary-item.absent {
+            background: #fce8e6;
+            color: #ea4335;
+        }
+        .summary-item.late {
+            background: #fef7e0;
+            color: #fbbc05;
+        }
+        .summary-item.excused {
+            background: #f3e8fd;
+            color: #9c27b0;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        .modal-content {
+            position: relative;
+            background: white;
+            width: 90%;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 12px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #333;
+        }
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #666;
+            cursor: pointer;
+            padding: 5px;
+        }
+        .modal-body {
+            margin-bottom: 20px;
+        }
+        .attendance-list {
+            display: grid;
+            gap: 10px;
+        }
+        .attendance-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+        .member-avatar {
+            width: 35px;
+            height: 35px;
+            background: #e3f2fd;
+            color: #1a73e8;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .member-info {
+            flex: 1;
+        }
+        .member-name {
+            font-weight: 500;
+            color: #333;
+        }
+        .member-type {
+            font-size: 12px;
+            color: #666;
+        }
+        .attendance-status {
+            padding: 4px 14px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 500;
+            border: 1.5px solid #e0e0e0;
+            background: #f8fafc;
+            color: #1a73e8;
+            margin-left: 10px;
+            text-transform: capitalize;
+            box-shadow: none;
+            min-width: 60px;
+            display: inline-block;
+            text-align: center;
+        }
+        .attendance-status.present { border-color: #b7eac7; color: #219150; background: #e6f4ea; }
+        .attendance-status.absent { border-color: #f7bdbd; color: #c62828; background: #fce8e6; }
+        .attendance-status.late { border-color: #ffe082; color: #b28704; background: #fef7e0; }
+        .attendance-status.excused { border-color: #e1bee7; color: #7b1fa2; background: #f3e8fd; }
+        .export-btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        .export-btn:hover {
+            background: #1557b0;
+            transform: translateY(-1px);
+        }
+        .no-records {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>Dashboard</h1>
+            <button class="toggle-btn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-users"></i>
+                    <span>Members</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="add-member.html">Add Member</a>
+                    <a href="view-members.html">View Members</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-star"></i>
+                    <span>Points</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="view-points.html">View Points</a>
+                    <a href="add-points.html">Add Points</a>
+                    <a href="points-history.html">History</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-clock"></i>
+                    <span>Minutes Tracker</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="minutes-track.html">Track Time</a>
+                    <a href="minutes-view.html">View Log</a>
+                    <a href="minutes-reports.html">Reports</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-user-check"></i>
+                    <span>Attendance</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="attendance-mark.html">Mark Attendance</a>
+                    <a href="attendance-view.html" class="active">View Records</a>
+                    <a href="attendance-stats.html">Statistics</a>
+                </div>
+            </div>
+        </nav>
+    </div>
+    <main class="content">
+        <div class="records-container">
+            <div class="page-header">
+                <h1>Attendance Records</h1>
+                <p>View and manage chapter attendance history</p>
+            </div>
+
+            <div class="filters-section">
+                <div class="filters-grid">
+                    <div class="filter-group">
+                        <label for="searchEvent">Search Event</label>
+                        <input type="text" id="searchEvent" placeholder="Search by event name...">
+                    </div>
+                    <div class="filter-group">
+                        <label for="eventType">Event Type</label>
+                        <select id="eventType">
+                            <option value="">All Types</option>
+                            <option value="meeting">Chapter Meeting</option>
+                            <option value="project">Project Work Session</option>
+                            <option value="competition">Competition Prep</option>
+                            <option value="training">Training Session</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="dateFrom">Date From</label>
+                        <input type="date" id="dateFrom">
+                    </div>
+                    <div class="filter-group">
+                        <label for="dateTo">Date To</label>
+                        <input type="date" id="dateTo">
+                    </div>
+                </div>
+            </div>
+
+            <div class="records-list" id="recordsList">
+                <!-- Records will be populated here -->
+            </div>
+        </div>
+    </main>
+
+    <div id="recordModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Attendance Details</h2>
+                <button class="close-modal" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="attendance-list" id="attendanceList">
+                    <!-- Attendance details will be populated here -->
+                </div>
+            </div>
+            <button class="export-btn" onclick="exportRecord()">
+                <i class="fas fa-download"></i> Export Record
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Sidebar functionality
+            const navItems = document.querySelectorAll('.nav-item');
+            const toggleBtn = document.querySelector('.toggle-btn');
+            const sidebar = document.querySelector('.sidebar');
+            const content = document.querySelector('.content');
+            
+            navItems.forEach(item => {
+                const navLink = item.querySelector('.nav-link');
+                navLink.addEventListener('click', () => {
+                    navItems.forEach(otherItem => {
+                        if (otherItem !== item && otherItem.classList.contains('active')) {
+                            otherItem.classList.remove('active');
+                        }
+                    });
+                    item.classList.toggle('active');
+                });
+            });
+            
+            toggleBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('active');
+                content.classList.toggle('shifted');
+            });
+            
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.nav-item')) {
+                    navItems.forEach(item => {
+                        item.classList.remove('active');
+                    });
+                }
+            });
+
+            // Load and display records
+            loadRecords();
+
+            // Add filter event listeners
+            document.getElementById('searchEvent').addEventListener('input', loadRecords);
+            document.getElementById('eventType').addEventListener('change', loadRecords);
+            document.getElementById('dateFrom').addEventListener('change', loadRecords);
+            document.getElementById('dateTo').addEventListener('change', loadRecords);
+
+            // Listen for attendance data changes
+            window.addEventListener('attendanceDataChanged', loadRecords);
+        });
+
+        function loadRecords() {
+            const records = JSON.parse(localStorage.getItem('attendance')) || [];
+            const searchTerm = document.getElementById('searchEvent').value.toLowerCase();
+            const eventType = document.getElementById('eventType').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+
+            const filteredRecords = records.filter(record => {
+                const matchesSearch = record.eventName.toLowerCase().includes(searchTerm);
+                const matchesType = !eventType || record.eventType === eventType;
+                const matchesDate = (!dateFrom || record.date >= dateFrom) && 
+                                  (!dateTo || record.date <= dateTo);
+                return matchesSearch && matchesType && matchesDate;
+            });
+
+            displayRecords(filteredRecords);
+        }
+
+        function displayRecords(records) {
+            const recordsList = document.getElementById('recordsList');
+            
+            if (records.length === 0) {
+                recordsList.innerHTML = `
+                    <div class="no-records">
+                        <i class="fas fa-calendar-times" style="font-size: 48px; color: #ccc; margin-bottom: 15px;"></i>
+                        <p>No attendance records found</p>
+                    </div>
+                `;
+                return;
+            }
+
+            recordsList.innerHTML = records.map(record => {
+                const attendanceCounts = record.attendance.reduce((acc, curr) => {
+                    acc[curr.status] = (acc[curr.status] || 0) + 1;
+                    return acc;
+                }, {});
+
+                return `
+                    <div class="record-card" onclick="showRecordDetails('${record.timestamp}')">
+                        <div class="record-header">
+                            <div class="record-title">${record.eventName}</div>
+                            <div class="record-date">${formatDate(record.date)} at ${formatTime(record.time)}</div>
+                        </div>
+                        <div class="record-details">
+                            <div class="detail-item">
+                                <i class="fas fa-calendar"></i>
+                                <span class="detail-label">Type:</span>
+                                <span class="detail-value">${formatEventType(record.eventType)}</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-users"></i>
+                                <span class="detail-label">Total Members:</span>
+                                <span class="detail-value">${record.attendance.length}</span>
+                            </div>
+                        </div>
+                        <div class="attendance-summary">
+                            ${attendanceCounts.present ? `
+                                <div class="summary-item present">
+                                    <i class="fas fa-check"></i> ${attendanceCounts.present} Present
+                                </div>
+                            ` : ''}
+                            ${attendanceCounts.absent ? `
+                                <div class="summary-item absent">
+                                    <i class="fas fa-times"></i> ${attendanceCounts.absent} Absent
+                                </div>
+                            ` : ''}
+                            ${attendanceCounts.late ? `
+                                <div class="summary-item late">
+                                    <i class="fas fa-clock"></i> ${attendanceCounts.late} Late
+                                </div>
+                            ` : ''}
+                            ${attendanceCounts.excused ? `
+                                <div class="summary-item excused">
+                                    <i class="fas fa-user-clock"></i> ${attendanceCounts.excused} Excused
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showRecordDetails(timestamp) {
+            const records = JSON.parse(localStorage.getItem('attendance')) || [];
+            const record = records.find(r => r.timestamp === timestamp);
+            const members = JSON.parse(localStorage.getItem('members')) || [];
+
+            if (!record) return;
+
+            const modal = document.getElementById('recordModal');
+            const attendanceList = document.getElementById('attendanceList');
+
+            // Update modal title
+            document.querySelector('.modal-title').textContent = record.eventName;
+
+            // Display attendance details
+            attendanceList.innerHTML = record.attendance.map(att => {
+                const member = members.find(m => m.email === att.email);
+                if (!member) return '';
+                // Map status letter to full word
+                let statusWord = '';
+                switch(att.status) {
+                    case 'p': statusWord = 'Present'; break;
+                    case 'a': statusWord = 'Absent'; break;
+                    case 'l': statusWord = 'Late'; break;
+                    case 'e': statusWord = 'Excused'; break;
+                    default: statusWord = att.status.charAt(0).toUpperCase() + att.status.slice(1);
+                }
+                const statusClass = statusWord.toLowerCase();
+                return `
+                    <div class="attendance-item">
+                        <div class="member-avatar">
+                            ${member.name.split(' ').map(n => n[0]).join('')}
+                        </div>
+                        <div class="member-info">
+                            <div class="member-name">${member.name}</div>
+                            <div class="member-type">${member.type}</div>
+                        </div>
+                        <div class="attendance-status ${statusClass}">
+                            ${statusWord}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            modal.style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('recordModal').style.display = 'none';
+        }
+
+        function exportRecord() {
+            // Implementation for exporting record to PDF/Excel
+            alert('Export functionality will be implemented here');
+        }
+
+        function formatDate(date) {
+            return new Date(date).toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function formatTime(time) {
+            return new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+
+        function formatEventType(type) {
+            const types = {
+                meeting: 'Chapter Meeting',
+                project: 'Project Work Session',
+                competition: 'Competition Prep',
+                training: 'Training Session',
+                other: 'Other'
+            };
+            return types[type] || type;
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('recordModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html> 

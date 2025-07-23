@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(120deg, #f8fafc 0%, #e3f0ff 100%);
+            min-height: 100vh;
+        }
+        .attendance-container {
+            padding: 32px 20px 20px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .page-header {
+            text-align: center;
+            margin-bottom: 36px;
+            background: #e3f0ff;
+            border-radius: 16px;
+            padding: 32px 0 24px 0;
+            box-shadow: 0 2px 8px rgba(26,115,232,0.06);
+        }
+        .page-header h1 {
+            color: #1a73e8;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+        .page-header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+        .attendance-form {
+            background: white;
+            border-radius: 18px;
+            padding: 36px 32px 32px 32px;
+            box-shadow: 0 8px 32px rgba(26,115,232,0.10);
+            border: 1.5px solid #e3f0ff;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #1a73e8;
+            font-weight: 600;
+            font-size: 15px;
+            letter-spacing: 0.5px;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 13px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: #f8fafc;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 3px rgba(26,115,232,0.10);
+            outline: none;
+        }
+        .members-section {
+            background: #f4f8fd;
+            padding: 28px 20px 20px 20px;
+            border-radius: 16px;
+            margin-top: 24px;
+            box-shadow: 0 2px 8px rgba(26,115,232,0.04);
+            border: 1.5px solid #e3f0ff;
+        }
+        .members-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+        .bulk-actions {
+            display: flex;
+            gap: 12px;
+        }
+        .bulk-btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 22px;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-weight: 500;
+            box-shadow: 0 2px 8px rgba(26,115,232,0.06);
+            transition: all 0.2s;
+        }
+        .bulk-btn.present {
+            background: linear-gradient(90deg, #34a853 60%, #81e37d 100%);
+            color: white;
+        }
+        .bulk-btn.absent {
+            background: linear-gradient(90deg, #ea4335 60%, #ffb3b3 100%);
+            color: white;
+        }
+        .bulk-btn.late {
+            background: linear-gradient(90deg, #fbbc05 60%, #ffe082 100%);
+            color: #333;
+        }
+        .bulk-btn.clear {
+            background: #e3f0ff;
+            color: #1a73e8;
+        }
+        .bulk-btn:hover {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 4px 16px rgba(26,115,232,0.10);
+        }
+        .members-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 18px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 10px 0 0 0;
+        }
+        .member-card {
+            background: white;
+            padding: 18px 16px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 2px 8px rgba(26,115,232,0.06);
+            border: 1.5px solid #e3f0ff;
+            transition: box-shadow 0.2s, border 0.2s, transform 0.2s;
+            cursor: pointer;
+        }
+        .member-card:hover {
+            box-shadow: 0 6px 24px rgba(26,115,232,0.13);
+            border: 1.5px solid #1a73e8;
+            transform: translateY(-2px) scale(1.02);
+        }
+        .member-avatar {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #e3f0ff 60%, #b3d1ff 100%);
+            color: #1a73e8;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            box-shadow: 0 2px 8px rgba(26,115,232,0.08);
+        }
+        .member-info {
+            flex: 1;
+        }
+        .member-name {
+            font-weight: 600;
+            color: #1a73e8;
+            margin-bottom: 2px;
+            font-size: 1.08rem;
+        }
+        .member-type {
+            font-size: 12px;
+            color: #666;
+        }
+        .attendance-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 2px;
+            margin-bottom: 2px;
+        }
+        .attendance-option {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            font-weight: 700;
+            border: 2.5px solid #e0e0e0;
+            background: #f8fafc;
+            color: #1a73e8;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 4px rgba(26,115,232,0.06);
+            position: relative;
+        }
+        .attendance-option.present { border-color: #34a853; color: #34a853; }
+        .attendance-option.absent { border-color: #ea4335; color: #ea4335; }
+        .attendance-option.late { border-color: #fbbc05; color: #fbbc05; }
+        .attendance-option.excused { border-color: #9c27b0; color: #9c27b0; }
+        .attendance-option.selected.present { background: #34a853; color: #fff; }
+        .attendance-option.selected.absent { background: #ea4335; color: #fff; }
+        .attendance-option.selected.late { background: #fbbc05; color: #fff; }
+        .attendance-option.selected.excused { background: #9c27b0; color: #fff; }
+        .attendance-option:hover {
+            box-shadow: 0 2px 8px rgba(26,115,232,0.13);
+            transform: scale(1.08);
+        }
+        .attendance-option::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            left: 50%;
+            bottom: -32px;
+            transform: translateX(-50%);
+            background: #222;
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            opacity: 0;
+            pointer-events: none;
+            white-space: nowrap;
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+        .attendance-option:hover::after {
+            opacity: 1;
+        }
+        .notes-section {
+            margin-top: 28px;
+        }
+        .notes-section textarea {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            resize: vertical;
+            min-height: 110px;
+            background: #f8fafc;
+        }
+        .submit-btn {
+            background: linear-gradient(90deg, #1a73e8 60%, #81b3ff 100%);
+            color: white;
+            border: none;
+            padding: 15px 0;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 28px;
+            box-shadow: 0 2px 8px rgba(26,115,232,0.10);
+        }
+        .submit-btn:hover {
+            background: linear-gradient(90deg, #1557b0 60%, #81b3ff 100%);
+            transform: translateY(-2px) scale(1.01);
+        }
+        .success-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(76,175,80,0.15);
+            display: none;
+            animation: slideIn 0.3s ease-out;
+            z-index: 1000;
+            font-size: 1.1rem;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .search-members {
+            position: relative;
+            margin-bottom: 18px;
+        }
+        .search-members input {
+            width: 100%;
+            padding: 12px 15px;
+            padding-left: 38px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            background: #f8fafc;
+        }
+        .search-members i {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #1a73e8;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>Dashboard</h1>
+            <button class="toggle-btn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-users"></i>
+                    <span>Members</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="add-member.html">Add Member</a>
+                    <a href="view-members.html">View Members</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-star"></i>
+                    <span>Points</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="view-points.html">View Points</a>
+                    <a href="add-points.html">Add Points</a>
+                    <a href="points-history.html">History</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-clock"></i>
+                    <span>Minutes Tracker</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="minutes-track.html">Track Time</a>
+                    <a href="minutes-view.html">View Log</a>
+                    <a href="minutes-reports.html">Reports</a>
+                </div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-link">
+                    <i class="fas fa-user-check"></i>
+                    <span>Attendance</span>
+                    <i class="fas fa-chevron-down arrow"></i>
+                </div>
+                <div class="dropdown-content">
+                    <a href="attendance-mark.html" class="active">Mark Attendance</a>
+                    <a href="attendance-view.html">View Records</a>
+                    <a href="attendance-stats.html">Statistics</a>
+                </div>
+            </div>
+        </nav>
+    </div>
+    <main class="content">
+        <div class="attendance-container">
+            <div class="page-header">
+                <h1>Mark Attendance</h1>
+                <p>Record attendance for chapter meetings and events</p>
+            </div>
+
+            <form id="attendanceForm" class="attendance-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="eventType">Event Type</label>
+                        <select id="eventType" required>
+                            <option value="">Select event type...</option>
+                            <option value="meeting">Chapter Meeting</option>
+                            <option value="project">Project Work Session</option>
+                            <option value="competition">Competition Prep</option>
+                            <option value="training">Training Session</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="eventName">Event Name</label>
+                        <input type="text" id="eventName" required placeholder="Enter event name">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input type="date" id="date" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="time">Time</label>
+                        <input type="time" id="time" required>
+                    </div>
+                </div>
+
+                <div class="members-section">
+                    <div class="members-header">
+                        <h3>Mark Member Attendance</h3>
+                        <div class="bulk-actions">
+                            <button type="button" class="bulk-btn present" onclick="markAll('present')">
+                                <i class="fas fa-check"></i> All Present
+                            </button>
+                            <button type="button" class="bulk-btn absent" onclick="markAll('absent')">
+                                <i class="fas fa-times"></i> All Absent
+                            </button>
+                            <button type="button" class="bulk-btn late" onclick="markAll('late')">
+                                <i class="fas fa-clock"></i> All Late
+                            </button>
+                            <button type="button" class="bulk-btn clear" onclick="clearAll()">
+                                <i class="fas fa-undo"></i> Clear All
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="search-members">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="memberSearch" placeholder="Search members...">
+                    </div>
+
+                    <div class="members-grid" id="membersGrid">
+                        <!-- Members will be populated here -->
+                    </div>
+                </div>
+
+                <div class="notes-section">
+                    <label for="notes">Notes/Comments</label>
+                    <textarea id="notes" placeholder="Add any additional notes or comments about the attendance..."></textarea>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    <i class="fas fa-save"></i> Save Attendance
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <div id="successMessage" class="success-message">
+        Attendance saved successfully!
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Sidebar functionality
+            const navItems = document.querySelectorAll('.nav-item');
+            const toggleBtn = document.querySelector('.toggle-btn');
+            const sidebar = document.querySelector('.sidebar');
+            const content = document.querySelector('.content');
+            
+            navItems.forEach(item => {
+                const navLink = item.querySelector('.nav-link');
+                navLink.addEventListener('click', () => {
+                    navItems.forEach(otherItem => {
+                        if (otherItem !== item && otherItem.classList.contains('active')) {
+                            otherItem.classList.remove('active');
+                        }
+                    });
+                    item.classList.toggle('active');
+                });
+            });
+            
+            toggleBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('active');
+                content.classList.toggle('shifted');
+            });
+            
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.nav-item')) {
+                    navItems.forEach(item => {
+                        item.classList.remove('active');
+                    });
+                }
+            });
+
+            // Set default date and time
+            const now = new Date();
+            document.getElementById('date').value = now.toISOString().split('T')[0];
+            document.getElementById('time').value = now.toTimeString().slice(0, 5);
+
+            // Load members
+            const members = JSON.parse(localStorage.getItem('members')) || [];
+            displayMembers(members);
+
+            // Search functionality
+            document.getElementById('memberSearch').addEventListener('input', () => {
+                displayMembers(members);
+            });
+
+            // Form submission
+            document.getElementById('attendanceForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveAttendance();
+            });
+        });
+
+        function displayMembers(members) {
+            const grid = document.getElementById('membersGrid');
+            const searchTerm = document.getElementById('memberSearch').value.toLowerCase();
+            
+            const filteredMembers = members.filter(member => 
+                member.name.toLowerCase().includes(searchTerm) || 
+                member.email.toLowerCase().includes(searchTerm)
+            );
+
+            grid.innerHTML = filteredMembers.map(member => `
+                <div class="member-card" data-email="${member.email}">
+                    <div class="member-avatar">
+                        ${member.name.split(' ').map(n => n[0]).join('')}
+                    </div>
+                    <div class="member-info">
+                        <div class="member-name">${member.name}</div>
+                        <div class="member-type">${member.type}</div>
+                    </div>
+                    <div class="attendance-options">
+                        <div class="attendance-option present" onclick="markAttendance(this, 'present')">P</div>
+                        <div class="attendance-option absent" onclick="markAttendance(this, 'absent')">A</div>
+                        <div class="attendance-option late" onclick="markAttendance(this, 'late')">L</div>
+                        <div class="attendance-option excused" onclick="markAttendance(this, 'excused')">E</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function markAttendance(element, status) {
+            const card = element.closest('.member-card');
+            const options = card.querySelectorAll('.attendance-option');
+            
+            options.forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            
+            element.classList.add('selected');
+        }
+
+        function markAll(status) {
+            document.querySelectorAll('.member-card').forEach(card => {
+                const option = card.querySelector(`.attendance-option.${status}`);
+                if (option) {
+                    markAttendance(option, status);
+                }
+            });
+        }
+
+        function clearAll() {
+            document.querySelectorAll('.attendance-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+        }
+
+        function saveAttendance() {
+            const formData = {
+                eventType: document.getElementById('eventType').value,
+                eventName: document.getElementById('eventName').value,
+                date: document.getElementById('date').value,
+                time: document.getElementById('time').value,
+                notes: document.getElementById('notes').value,
+                timestamp: new Date().toISOString(),
+                attendance: Array.from(document.querySelectorAll('.member-card')).map(card => {
+                    const selectedOption = card.querySelector('.attendance-option.selected');
+                    return {
+                        email: card.dataset.email,
+                        status: selectedOption ? selectedOption.textContent.toLowerCase() : null
+                    };
+                })
+            };
+
+            // Get existing attendance records or initialize new array
+            const attendance = JSON.parse(localStorage.getItem('attendance')) || [];
+            attendance.push(formData);
+            localStorage.setItem('attendance', JSON.stringify(attendance));
+
+            // Show success message
+            const successMessage = document.getElementById('successMessage');
+            successMessage.style.display = 'block';
+            setTimeout(() => {
+                successMessage.style.display = 'none';
+            }, 3000);
+
+            // Reset form
+            document.getElementById('attendanceForm').reset();
+            clearAll();
+
+            // Dispatch event for other pages
+            window.dispatchEvent(new CustomEvent('attendanceDataChanged'));
+        }
+    </script>
+</body>
+</html> 
