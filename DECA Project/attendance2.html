@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mark Your Attendance</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      color: #333;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      color: #2c3e50;
+      font-weight: 700;
+      font-size: 2rem;
+    }
+
+    input[type="text"] {
+      padding: 12px 15px;
+      font-size: 1rem;
+      border: 2px solid #3498db;
+      border-radius: 8px;
+      width: 280px;
+      max-width: 90vw;
+      margin-bottom: 15px;
+      outline: none;
+      transition: border-color 0.3s ease;
+    }
+
+    input[type="text"]:focus {
+      border-color: #2980b9;
+      box-shadow: 0 0 5px rgba(41, 128, 185, 0.5);
+    }
+
+    button {
+      background-color: #3498db;
+      border: none;
+      padding: 12px 25px;
+      color: white;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      width: 150px;
+    }
+
+    button:hover {
+      background-color: #2980b9;
+    }
+
+    .container {
+      background: white;
+      padding: 30px 40px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      width: 350px;
+      max-width: 90vw;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Mark Your Attendance</h1>
+    <input type="text" id="name" placeholder="Enter your full name" />
+    <br />
+    <button onclick="markAttendance()">Submit</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, query, where, getDocs } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA5SLobxVAntNw96vJlW1fv4ZXXhl_uImo",
+      authDomain: "deca-website-bbdde.firebaseapp.com",
+      projectId: "deca-website-bbdde",
+      storageBucket: "deca-website-bbdde.firebasestorage.app",
+      messagingSenderId: "250384270438",
+      appId: "1:250384270438:web:f56f1e484c6c155b2e99a7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    async function markAttendance() {
+      console.log("Submit button clicked!");
+      const name = document.getElementById("name").value.trim();
+      const meeting = new URLSearchParams(window.location.search).get("meeting");
+
+      if (!name || !meeting) {
+        alert("Please enter your name and make sure the meeting ID is present in the URL.");
+        return;
+      }
+
+      const q = query(
+        collection(db, "attendance"),
+        where("name", "==", name),
+        where("meeting", "==", meeting)
+      );
+      const snap = await getDocs(q);
+
+      if (!snap.empty) {
+        alert("You have already signed in for this meeting!");
+        return;
+      }
+
+      await addDoc(collection(db, "attendance"), {
+        name: name,
+        meeting: meeting,
+        timestamp: Date.now(),
+        points: 5
+      });
+
+      alert("Attendance recorded! ✅");
+      document.getElementById("name").value = "";
+    }
+
+    window.markAttendance = markAttendance;
+  </script>
+</body>
+</html>

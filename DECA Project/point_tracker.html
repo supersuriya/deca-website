@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Points Summary</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 2rem 1rem;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      color: #222;
+    }
+    .container {
+      max-width: 600px;
+      width: 100%;
+      background: #fff;
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+    }
+    h1 {
+      text-align: center;
+      color: #0d3b66;
+      margin-bottom: 1.5rem;
+      font-weight: 600;
+      font-size: 2.4rem;
+    }
+    input[type="search"] {
+      width: 100%;
+      padding: 10px 16px;
+      font-size: 1rem;
+      border: 2px solid #0d3b66;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      outline-offset: 2px;
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 12px;
+      font-size: 1rem;
+    }
+    thead tr {
+      background: #0d3b66;
+      color: white;
+      border-radius: 8px;
+    }
+    thead th {
+      padding: 12px 16px;
+      text-align: left;
+      user-select: none;
+    }
+    tbody tr {
+      background: #f9fafb;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(13, 59, 102, 0.06);
+      transition: background 0.25s ease;
+    }
+    tbody tr:hover {
+      background: #dbe9ff;
+    }
+    tbody td {
+      padding: 14px 16px;
+      vertical-align: middle;
+    }
+    .loading {
+      display: flex;
+      justify-content: center;
+      margin-top: 30px;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 5px solid #cfd0d1;
+      border-top-color: #0d3b66;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Points Summary</h1>
+    <input type="search" id="searchBox" placeholder="Search by member name..." aria-label="Search by member name" />
+
+    <table aria-label="Points Summary Table" id="pointsSummary">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Total Points</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="loading" id="loading-summary">
+      <div class="spinner" aria-label="Loading points summary"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA5SLobxVAntNw96vJlW1fv4ZXXhl_uImo",
+      authDomain: "deca-website-bbdde.firebaseapp.com",
+      projectId: "deca-website-bbdde",
+      storageBucket: "deca-website-bbdde.firebasestorage.app",
+      messagingSenderId: "250384270438",
+      appId: "1:250384270438:web:f56f1e484c6c155a7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const pointsSummaryBody = document.querySelector("#pointsSummary tbody");
+    const loadingSummary = document.getElementById("loading-summary");
+    const searchBox = document.getElementById("searchBox");
+
+    let allPoints = []; // Keep all points data here for filtering
+
+    async function loadPointsSummary() {
+      loadingSummary.style.display = "flex";
+      pointsSummaryBody.innerHTML = "";
+
+      try {
+        const snapshot = await getDocs(collection(db, "attendance"));
+        const pointsMap = {};
+
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          if (!pointsMap[data.name]) pointsMap[data.name] = 0;
+          pointsMap[data.name] += data.points;
+        });
+
+        allPoints = Object.entries(pointsMap).map(([name, totalPoints]) => ({ name, totalPoints }));
+
+        renderTable(allPoints);
+      } catch (error) {
+        pointsSummaryBody.innerHTML = `<tr><td colspan="2" style="color:red;">Error loading data: ${error.message}</td></tr>`;
+      } finally {
+        loadingSummary.style.display = "none";
+      }
+    }
+
+    function renderTable(pointsArray) {
+      pointsSummaryBody.innerHTML = "";
+      if (pointsArray.length === 0) {
+        pointsSummaryBody.innerHTML = `<tr><td colspan="2">No members found.</td></tr>`;
+        return;
+      }
+      pointsArray.forEach(({ name, totalPoints }) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${escapeHtml(name)}</td><td>${totalPoints}</td>`;
+        pointsSummaryBody.appendChild(tr);
+      });
+    }
+
+    searchBox.addEventListener("input", () => {
+      const searchTerm = searchBox.value.trim().toLowerCase();
+      const filtered = allPoints.filter(({ name }) => name.toLowerCase().includes(searchTerm));
+      renderTable(filtered);
+    });
+
+    // Basic HTML escaping
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    loadPointsSummary();
+  </script>
+</body>
+</html>
