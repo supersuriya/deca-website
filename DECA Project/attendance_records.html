@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Attendance Records</title>
+  <style>
+    /* Reuse the styling from before with slight adjustments */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 2rem 1rem;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      color: #222;
+    }
+    .container {
+      max-width: 960px;
+      width: 100%;
+      background: #fff;
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+    }
+    h1 {
+      text-align: center;
+      color: #0d3b66;
+      margin-bottom: 1.5rem;
+      font-weight: 600;
+      font-size: 2.4rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 12px;
+      font-size: 1rem;
+    }
+    thead tr {
+      background: #0d3b66;
+      color: white;
+      border-radius: 8px;
+    }
+    thead th {
+      padding: 12px 16px;
+      text-align: left;
+      user-select: none;
+    }
+    tbody tr {
+      background: #f9fafb;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(13, 59, 102, 0.06);
+      transition: background 0.25s ease;
+    }
+    tbody tr:hover {
+      background: #dbe9ff;
+    }
+    tbody td {
+      padding: 14px 16px;
+      vertical-align: middle;
+    }
+    .loading {
+      display: flex;
+      justify-content: center;
+      margin-top: 30px;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 5px solid #cfd0d1;
+      border-top-color: #0d3b66;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Attendance Records</h1>
+    <table aria-label="Attendance Records Table" id="attendanceTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Meeting</th>
+          <th>Timestamp</th>
+          <th>Points</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div class="loading" id="loading-attendance">
+      <div class="spinner" aria-label="Loading attendance data"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA5SLobxVAntNw96vJlW1fv4ZXXhl_uImo",
+      authDomain: "deca-website-bbdde.firebaseapp.com",
+      projectId: "deca-website-bbdde",
+      storageBucket: "deca-website-bbdde.firebasestorage.app",
+      messagingSenderId: "250384270438",
+      appId: "1:250384270438:web:f56f1e484c6c155a7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const attendanceTableBody = document.querySelector("#attendanceTable tbody");
+    const loadingAttendance = document.getElementById("loading-attendance");
+
+    async function loadAttendance() {
+      loadingAttendance.style.display = "flex";
+      attendanceTableBody.innerHTML = "";
+      try {
+        const snapshot = await getDocs(collection(db, "attendance"));
+
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          const date = new Date(data.timestamp);
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${escapeHtml(data.name)}</td>
+            <td>${escapeHtml(data.meeting)}</td>
+            <td>${date.toLocaleString()}</td>
+            <td>${data.points}</td>
+          `;
+          attendanceTableBody.appendChild(row);
+        });
+      } catch (error) {
+        attendanceTableBody.innerHTML = `<tr><td colspan="4" style="color:red;">Error loading data: ${error.message}</td></tr>`;
+      } finally {
+        loadingAttendance.style.display = "none";
+      }
+    }
+
+    // Basic HTML escaping
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    loadAttendance();
+  </script>
+</body>
+</html>
