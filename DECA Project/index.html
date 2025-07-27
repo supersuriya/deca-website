@@ -3,15 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
+    <title>Tom Glenn DECA Dashboard</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script type="module" src="firebase-db.js"></script>
 </head>
 <body>
     <div class="sidebar">
         <div class="sidebar-header">
-            <h1>Dashboard</h1>
+            <a href="index.html" class="logo-link">
+                <img src="logo.png" alt="Logo" class="sidebar-logo">
+            </a>
             <button class="toggle-btn">
+                <i class="fas fa-bars"></i>
+            </button>
+            <button class="toggle-btn-collapsed">
                 <i class="fas fa-bars"></i>
             </button>
         </div>
@@ -61,21 +67,68 @@
                     <a href="point_tracker.html">Point tracker</a>
                 </div>
             </div>
-
-
-
-
         </nav>
     </div>
     <main class="content">
-        <h1>Welcome to the Dashboard</h1>
-        <p>Select an option from the sidebar to get started.</p>
+        <div class="homepage-container">
+            <div class="hero-section">
+                <div class="hero-content">
+                    <div class="logo-title-container">
+                        <img src="bear_logo.jpg" alt="Tom Glenn DECA Logo" class="hero-logo">
+                        <div class="title-text">
+                            <h1 class="hero-title">Tom Glenn DECA</h1>
+                            <p class="hero-subtitle">Excellence in Business Leadership</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="dashboard-cards">
+                <div class="upcoming-meetings-card">
+                    <div class="card-header">
+                        <i class="fas fa-calendar-alt"></i>
+                        <h2>Upcoming Meetings</h2>
+                    </div>
+                    <div class="card-content">
+                        <div class="meeting-item">
+                            <div class="meeting-date">
+                                <span class="date-day">13</span>
+                                <span class="date-month">AUG</span>
+                                <span class="date-year">2025</span>
+                            </div>
+                            <div class="meeting-info">
+                                <h3>Chapter Meeting</h3>
+                                <p>Regular monthly chapter meeting</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="quick-stats-card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-line"></i>
+                        <h2>Quick Stats</h2>
+                    </div>
+                    <div class="card-content">
+                        <div class="stat-item">
+                            <span class="stat-number">--</span>
+                            <span class="stat-label">Active Members</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number">--</span>
+                            <span class="stat-label">Total Points</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             // Get all nav items
             const navItems = document.querySelectorAll('.nav-item');
             const toggleBtn = document.querySelector('.toggle-btn');
+            const toggleBtnCollapsed = document.querySelector('.toggle-btn-collapsed');
             const sidebar = document.querySelector('.sidebar');
             const content = document.querySelector('.content');
            
@@ -83,6 +136,11 @@
             navItems.forEach(item => {
                 const navLink = item.querySelector('.nav-link');
                 navLink.addEventListener('click', () => {
+                    // Don't allow dropdowns in collapsed mode
+                    if (sidebar.classList.contains('collapsed')) {
+                        return;
+                    }
+                    
                     // Close other dropdowns
                     navItems.forEach(otherItem => {
                         if (otherItem !== item && otherItem.classList.contains('active')) {
@@ -95,10 +153,16 @@
                 });
             });
            
-            // Handle sidebar toggle for mobile
+            // Handle sidebar toggle
             toggleBtn.addEventListener('click', () => {
-                sidebar.classList.toggle('active');
-                content.classList.toggle('shifted');
+                sidebar.classList.toggle('collapsed');
+                content.classList.toggle('expanded');
+            });
+            
+            // Handle collapsed sidebar toggle
+            toggleBtnCollapsed.addEventListener('click', () => {
+                sidebar.classList.toggle('collapsed');
+                content.classList.toggle('expanded');
             });
            
             // Close dropdown when clicking outside
@@ -113,4 +177,3 @@
     </script>
 </body>
 </html>
-

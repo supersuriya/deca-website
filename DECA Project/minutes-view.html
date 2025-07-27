@@ -6,6 +6,7 @@
     <title>View Minutes Log - Dashboard</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script type="module" src="firebase-db.js"></script>
     <style>
         .view-container {
             padding: 20px;
@@ -320,8 +321,8 @@
                     <i class="fas fa-chevron-down arrow"></i>
                 </div>
                 <div class="dropdown-content">
-                    <a href="attendance-mark.html">Mark Attendance</a>
-                    <a href="attendance-view.html">View Records</a>
+                    <a href="attendance_records.html">Attendance log</a>
+                    <a href="attendance-view.html">Point tracker</a>
                     <a href="attendance-stats.html">Statistics</a>
                 </div>
             </div>
@@ -454,10 +455,12 @@
             });
 
             // Load participants for filter
-            loadParticipants();
+            loadParticipantsFromFirebase();
+
 
             // Initial display
-            displayMinutes();
+            loadMinutesFromFirebase();
+
 
             // Event listeners for filters
             document.getElementById('searchInput').addEventListener('input', displayMinutes);
@@ -515,7 +518,7 @@
         }
 
         function displayMinutes() {
-            const minutes = JSON.parse(localStorage.getItem('minutes')) || [];
+            const minutes = allMinutes;
             const searchTerm = document.getElementById('searchInput').value.toLowerCase();
             const typeFilter = document.getElementById('typeFilter').value;
             const dateFilterStart = document.getElementById('dateFilterStart').value;
@@ -713,6 +716,35 @@
             const modal = document.getElementById('minutesModal');
             if (event.target === modal) {
                 closeModal();
+            }
+        }
+        async function loadParticipantsFromFirebase() {
+            try {
+                const members = await window.FirebaseDB.getMembers();
+                const participantFilter = document.getElementById('participantFilter');
+                
+                participantFilter.innerHTML = '<option value="">All Participants</option>' +
+                    members.map(member => `
+                        <option value="${member.email}">${member.name}</option>
+                    `).join('');
+            } catch (error) {
+                console.error('Error loading participants:', error);
+            }
+        }
+
+        let allMinutes = [];
+
+        async function loadMinutesFromFirebase() {
+            try {
+                allMinutes = await window.FirebaseDB.getMinutes();
+                displayMinutes();
+            } catch (error) {
+                console.error('Error loading minutes:', error);
+                document.getElementById('minutesList').innerHTML = `
+                    <div class="no-minutes">
+                        <p>Error loading minutes. Please refresh the page.</p>
+                    </div>
+                `;
             }
         }
     </script>

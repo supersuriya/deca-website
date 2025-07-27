@@ -6,6 +6,7 @@
     <title>Track Time - Dashboard</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script type="module" src="firebase-db.js"></script>
     <style>
         .track-container {
             padding: 20px;
@@ -358,8 +359,8 @@
                     <i class="fas fa-chevron-down arrow"></i>
                 </div>
                 <div class="dropdown-content">
-                    <a href="attendance-mark.html">Mark Attendance</a>
-                    <a href="attendance-view.html">View Records</a>
+                    <a href="attendance_records.html">Attendance log</a>
+                    <a href="attendance-view.html">Point tracker</a>
                     <a href="attendance-stats.html">Statistics</a>
                 </div>
             </div>
@@ -522,8 +523,8 @@
             initializeTimeSelects();
 
             // Load members
-            const members = JSON.parse(localStorage.getItem('members')) || [];
-            displayParticipants(members);
+            loadMembersFromFirebase();
+
 
             // Search functionality
             document.getElementById('participantSearch').addEventListener('input', () => {
@@ -637,54 +638,65 @@
             document.getElementById(id).addEventListener('change', calculateDuration);
         });
 
-        function saveMinutes(editIndex) {
-            // Validate date and time
-            const activityDate = document.getElementById('activityDate').value;
-            const startTime = document.getElementById('startTime').value;
-            const endTime = document.getElementById('endTime').value;
-            if (!activityDate || !startTime || !endTime) {
-                alert('Please select a valid date, start time, and end time.');
-                return;
-            }
-            // Combine date and time into a local ISO string for correct display
-            const startDateTime = new Date(activityDate + 'T' + startTime).toISOString();
-            const duration = calculateDuration();
-            const formData = {
-                activityType: document.getElementById('activityType').value,
-                activityDate: activityDate,
-                startTime: startTime,
-                endTime: endTime,
-                startDateTime: startDateTime,
-                duration: duration,
-                purpose: document.getElementById('purpose').value,
-                notes: document.getElementById('notes').value,
-                participants: Array.from(document.querySelectorAll('.participant-card.selected'))
-                    .map(card => card.dataset.email),
-                timestamp: new Date().toISOString()
-            };
-            const minutes = JSON.parse(localStorage.getItem('minutes')) || [];
-            if (typeof editIndex === 'number' && !isNaN(editIndex) && minutes[editIndex]) {
-                // Update existing entry
-                minutes[editIndex] = formData;
+    async function loadMembersFromFirebase() {
+        try {
+            const members = await window.FirebaseDB.getMembers();
+            displayParticipants(members);
+        } catch (error) {
+            console.error('Error loading members:', error);
+            displayParticipants([]);
+        }
+   }
+
+    async function saveMinutes(editIndex) {
+        // Validate date and time
+        const activityDate = document.getElementById('activityDate').value;
+        const startTime = document.getElementById('startTime').value;
+        const endTime = document.getElementById('endTime').value;
+        if (!activityDate || !startTime || !endTime) {
+            alert('Please select a valid date, start time, and end time.');
+            return;
+        }
+        
+        const startDateTime = new Date(activityDate + 'T' + startTime).toISOString();
+        const duration = calculateDuration();
+        const formData = {
+            activityType: document.getElementById('activityType').value,
+            activityDate: activityDate,
+            startTime: startTime,
+            endTime: endTime,
+            startDateTime: startDateTime,
+            duration: duration,
+            purpose: document.getElementById('purpose').value,
+            notes: document.getElementById('notes').value,
+            participants: Array.from(document.querySelectorAll('.participant-card.selected'))
+                .map(card => card.dataset.email)
+        };
+
+        try {
+            if (typeof editIndex === 'number' && !isNaN(editIndex)) {
+                // For editing - you'll need to implement this
+                alert('Edit functionality needs to be implemented with Firebase');
             } else {
                 // Add new entry
-                minutes.push(formData);
+                await window.FirebaseDB.addMinutes(formData);
             }
-            localStorage.setItem('minutes', JSON.stringify(minutes));
-            window.dispatchEvent(new Event('minutesDataChanged'));
+            
             const successMessage = document.getElementById('successMessage');
             successMessage.style.display = 'block';
             setTimeout(() => {
                 successMessage.style.display = 'none';
             }, 3000);
+            
             document.getElementById('trackForm').reset();
             initializeTimeSelects();
             calculateDuration();
-            // Optionally redirect back to view log after edit
-            if (typeof editIndex === 'number' && !isNaN(editIndex)) {
-                setTimeout(() => { window.location.href = 'minutes-view.html'; }, 500);
-            }
+            
+        } catch (error) {
+            console.error('Error saving minutes:', error);
+            alert('Error saving minutes. Please try again.');
         }
+    }
     </script>
 </body>
 </html> 
