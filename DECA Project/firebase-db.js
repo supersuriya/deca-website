@@ -2,7 +2,9 @@
 
 // Initialize Firebase
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js";
-import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, orderBy } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+import { 
+  getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, orderBy 
+} from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyA5SLobxVAntNw96vJlW1fv4ZXXhl_uImo",
@@ -45,6 +47,28 @@ window.FirebaseDB = {
       return { id: docRef.id, ...memberData };
     } catch (error) {
       console.error('Error adding member:', error);
+      throw error;
+    }
+  },
+
+  async updateMember(id, updatedData) {
+    try {
+      const memberRef = doc(db, "members", id);
+      await updateDoc(memberRef, updatedData);
+      console.log("Member updated:", id);
+    } catch (error) {
+      console.error("Error updating member:", error);
+      throw error;
+    }
+  },
+
+  async deleteMember(id) {
+    try {
+      const memberRef = doc(db, "members", id);
+      await deleteDoc(memberRef);
+      console.log("Member deleted:", id);
+    } catch (error) {
+      console.error("Error deleting member:", error);
       throw error;
     }
   },

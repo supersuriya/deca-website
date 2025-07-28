@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script type="module" src="firebase-db.js"></script>
+    <script src="shared-sidebar.js"></script>
+
     <style>
         .view-container {
             padding: 20px;
@@ -268,66 +270,14 @@
             border-radius: 12px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         }
+        .loading-message {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
     </style>
 </head>
 <body>
-    <div class="sidebar">
-        <div class="sidebar-header">
-            <h1>Dashboard</h1>
-            <button class="toggle-btn">
-                <i class="fas fa-bars"></i>
-            </button>
-        </div>
-        <nav class="sidebar-nav">
-            <div class="nav-item">
-                <div class="nav-link">
-                    <i class="fas fa-users"></i>
-                    <span>Members</span>
-                    <i class="fas fa-chevron-down arrow"></i>
-                </div>
-                <div class="dropdown-content">
-                    <a href="add-member.html">Add Member</a>
-                    <a href="view-members.html">View Members</a>
-                </div>
-            </div>
-            <div class="nav-item">
-                <div class="nav-link">
-                    <i class="fas fa-star"></i>
-                    <span>Points</span>
-                    <i class="fas fa-chevron-down arrow"></i>
-                </div>
-                <div class="dropdown-content">
-                    <a href="view-points.html">View Points</a>
-                    <a href="add-points.html">Add Points</a>
-                    <a href="points-history.html">History</a>
-                </div>
-            </div>
-            <div class="nav-item">
-                <div class="nav-link">
-                    <i class="fas fa-clock"></i>
-                    <span>Minutes Tracker</span>
-                    <i class="fas fa-chevron-down arrow"></i>
-                </div>
-                <div class="dropdown-content">
-                    <a href="minutes-track.html">Track Time</a>
-                    <a href="minutes-view.html" class="active">View Log</a>
-                    <a href="minutes-reports.html">Reports</a>
-                </div>
-            </div>
-            <div class="nav-item">
-                <div class="nav-link">
-                    <i class="fas fa-user-check"></i>
-                    <span>Attendance</span>
-                    <i class="fas fa-chevron-down arrow"></i>
-                </div>
-                <div class="dropdown-content">
-                    <a href="attendance_records.html">Attendance log</a>
-                    <a href="attendance-view.html">Point tracker</a>
-                    <a href="attendance-stats.html">Statistics</a>
-                </div>
-            </div>
-        </nav>
-    </div>
     <main class="content">
         <div class="view-container">
             <div class="page-header">
@@ -345,10 +295,9 @@
                         <label for="typeFilter">Activity Type</label>
                         <select id="typeFilter">
                             <option value="">All Types</option>
-                            <option value="meeting">Chapter Meeting</option>
-                            <option value="project">Project Work</option>
-                            <option value="competition">Competition Prep</option>
-                            <option value="training">Training Session</option>
+                            <option value="chapter">Chapter Meeting</option>
+                            <option value="competition">Competition Meeting</option>
+                            <option value="officer">Officer Meeting</option>
                             <option value="other">Other</option>
                         </select>
                     </div>
@@ -370,7 +319,7 @@
             </div>
 
             <div class="minutes-list" id="minutesList">
-                <!-- Minutes cards will be populated here -->
+                <div class="loading-message">Loading minutes...</div>
             </div>
         </div>
     </main>
@@ -389,10 +338,6 @@
             <div class="modal-section">
                 <h3>Notes</h3>
                 <p id="modalNotes"></p>
-            </div>
-            <div class="modal-section">
-                <h3>Action Items</h3>
-                <ul class="action-items-list" id="modalActionItems"></ul>
             </div>
             <div class="modal-section">
                 <h3>Participants</h3>
@@ -422,45 +367,20 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // Sidebar functionality
-            const navItems = document.querySelectorAll('.nav-item');
-            const toggleBtn = document.querySelector('.toggle-btn');
-            const sidebar = document.querySelector('.sidebar');
-            const content = document.querySelector('.content');
+        let allMinutes = [];
+        let allMembers = [];
+        let deleteIndex = null;
+        let detailsIndex = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('DOM loaded, initializing...');
             
-            navItems.forEach(item => {
-                const navLink = item.querySelector('.nav-link');
-                navLink.addEventListener('click', () => {
-                    navItems.forEach(otherItem => {
-                        if (otherItem !== item && otherItem.classList.contains('active')) {
-                            otherItem.classList.remove('active');
-                        }
-                    });
-                    item.classList.toggle('active');
-                });
-            });
-            
-            toggleBtn.addEventListener('click', () => {
-                sidebar.classList.toggle('active');
-                content.classList.toggle('shifted');
-            });
-            
-            document.addEventListener('click', (e) => {
-                if (!e.target.closest('.nav-item')) {
-                    navItems.forEach(item => {
-                        item.classList.remove('active');
-                    });
-                }
-            });
-
-            // Load participants for filter
-            loadParticipantsFromFirebase();
-
-
-            // Initial display
-            loadMinutesFromFirebase();
-
+            // Wait for Firebase to be ready
+            if (window.firebaseReady) {
+                await initializeApp();
+            } else {
+                window.addEventListener('firebaseReady', initializeApp);
+            }
 
             // Event listeners for filters
             document.getElementById('searchInput').addEventListener('input', displayMinutes);
@@ -469,24 +389,40 @@
             document.getElementById('dateFilterEnd').addEventListener('change', displayMinutes);
             document.getElementById('participantFilter').addEventListener('change', displayMinutes);
 
-            // Listen for changes from other pages
-            window.addEventListener('storage', (e) => {
-                if (e.key === 'minutes') {
-                    displayMinutes();
-                }
-            });
-
-            window.addEventListener('minutesDataChanged', () => {
-                displayMinutes();
-            });
+            // Delete confirmation handlers
+            document.getElementById('confirmDeleteBtn').onclick = confirmDelete;
+            document.getElementById('cancelDeleteBtn').onclick = cancelDelete;
         });
 
+        async function initializeApp() {
+            console.log('Firebase ready, loading data...');
+            try {
+                // Load data from Firebase
+                allMembers = await window.FirebaseDB.getMembers();
+                allMinutes = await window.FirebaseDB.getMinutes();
+                
+                console.log('Loaded members:', allMembers);
+                console.log('Loaded minutes:', allMinutes);
+                
+                // Populate participant filter
+                loadParticipants();
+                
+                // Display minutes
+                displayMinutes();
+            } catch (error) {
+                console.error('Error initializing app:', error);
+                document.getElementById('minutesList').innerHTML = `
+                    <div class="no-minutes">
+                        <p>Error loading data. Please refresh the page.</p>
+                    </div>
+                `;
+            }
+        }
+
         function loadParticipants() {
-            const members = JSON.parse(localStorage.getItem('members')) || [];
             const participantFilter = document.getElementById('participantFilter');
-            
             participantFilter.innerHTML = '<option value="">All Participants</option>' +
-                members.map(member => `
+                allMembers.map(member => `
                     <option value="${member.email}">${member.name}</option>
                 `).join('');
         }
@@ -506,7 +442,6 @@
 
         function toTitleCase(str) {
             if (!str) return '';
-            // Map known types to their display names
             const map = {
                 chapter: 'Chapter Meeting',
                 competition: 'Competition Meeting',
@@ -518,20 +453,20 @@
         }
 
         function displayMinutes() {
-            const minutes = allMinutes;
             const searchTerm = document.getElementById('searchInput').value.toLowerCase();
             const typeFilter = document.getElementById('typeFilter').value;
             const dateFilterStart = document.getElementById('dateFilterStart').value;
             const dateFilterEnd = document.getElementById('dateFilterEnd').value;
             const participantFilter = document.getElementById('participantFilter').value;
 
-            let filtered = minutes;
+            let filtered = [...allMinutes];
 
             // Apply filters
             if (searchTerm) {
                 filtered = filtered.filter(minute => 
-                    minute.activityName.toLowerCase().includes(searchTerm) ||
-                    minute.activityType.toLowerCase().includes(searchTerm)
+                    (minute.activityName && minute.activityName.toLowerCase().includes(searchTerm)) ||
+                    (minute.activityType && minute.activityType.toLowerCase().includes(searchTerm)) ||
+                    (minute.purpose && minute.purpose.toLowerCase().includes(searchTerm))
                 );
             }
 
@@ -543,19 +478,15 @@
 
             if (dateFilterStart || dateFilterEnd) {
                 filtered = filtered.filter(minute => {
-                    // Use startDateTime if present for correct local date+time
                     let dateField = minute.startDateTime || minute.activityDate;
-                    if (!dateField && minute.startTime && !isNaN(new Date(minute.startTime).getTime())) {
-                        dateField = minute.startTime;
-                    }
                     const entryDate = dateField ? new Date(dateField) : null;
                     let afterStart = true, beforeEnd = true;
+                    
                     if (dateFilterStart) {
                         const start = new Date(dateFilterStart);
                         afterStart = entryDate && entryDate >= start;
                     }
                     if (dateFilterEnd) {
-                        // Add 1 day to end date to make it inclusive
                         const end = new Date(dateFilterEnd);
                         end.setDate(end.getDate() + 1);
                         beforeEnd = entryDate && entryDate < end;
@@ -566,12 +497,12 @@
 
             if (participantFilter) {
                 filtered = filtered.filter(minute => 
-                    minute.participants.includes(participantFilter)
+                    minute.participants && minute.participants.includes(participantFilter)
                 );
             }
 
             // Sort by most recent first
-            filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            filtered.sort((a, b) => new Date(b.timestamp || b.startDateTime) - new Date(a.timestamp || a.startDateTime));
 
             const minutesList = document.getElementById('minutesList');
 
@@ -586,26 +517,23 @@
             }
 
             minutesList.innerHTML = filtered.map((minute, index) => {
-                // Use startDateTime if present for correct local date+time
+                const originalIndex = allMinutes.findIndex(m => m.id === minute.id);
                 let dateField = minute.startDateTime || minute.activityDate;
-                if (!dateField && minute.startTime && !isNaN(new Date(minute.startTime).getTime())) {
-                    dateField = minute.startTime;
-                }
+                
                 return `
-                <div class="minutes-card" onclick="showDetails(${index})">
+                <div class="minutes-card" onclick="showDetails(${originalIndex})">
                     <div class="minutes-header">
                         <h3 class="minutes-title">${toTitleCase(minute.activityName || minute.activityType)}</h3>
                         <div class="minutes-meta">
-                            <span><i class="fas fa-clock"></i> ${minute.duration}</span>
+                            <span><i class="fas fa-clock"></i> ${minute.duration || '0:00'}</span>
                             <span><i class="fas fa-calendar"></i> ${formatDate(dateField)}</span>
                         </div>
                     </div>
-                    <div class="minutes-content">${minute.purpose}</div>
+                    <div class="minutes-content">${minute.purpose || 'No purpose specified'}</div>
                     <div class="minutes-footer">
                         <div class="participants-list">
-                            ${minute.participants.map(email => {
-                                const member = JSON.parse(localStorage.getItem('members'))
-                                    .find(m => m.email === email);
+                            ${(minute.participants || []).map(email => {
+                                const member = allMembers.find(m => m.email === email);
                                 return member ? `
                                     <div class="participant-tag">
                                         <i class="fas fa-user"></i>
@@ -615,13 +543,13 @@
                             }).join('')}
                         </div>
                         <div style="display: flex; gap: 8px;">
-                            <button class="view-details-btn" onclick="event.stopPropagation(); showDetails(${index});">
+                            <button class="view-details-btn" onclick="event.stopPropagation(); showDetails(${originalIndex});">
                                 View Details <i class="fas fa-chevron-right"></i>
                             </button>
-                            <button class="view-details-btn" style="color: #e53935;" onclick="event.stopPropagation(); confirmDeleteMinute(${index});">
+                            <button class="view-details-btn" style="color: #e53935;" onclick="event.stopPropagation(); confirmDeleteMinute(${originalIndex});">
                                 <i class="fas fa-trash"></i> Delete
                             </button>
-                            <button class="view-details-btn" style="color: #fbc02d;" onclick="event.stopPropagation(); editMinute(${index});">
+                            <button class="view-details-btn" style="color: #fbc02d;" onclick="event.stopPropagation(); editMinute(${originalIndex});">
                                 <i class="fas fa-edit"></i> Edit
                             </button>
                         </div>
@@ -631,68 +559,59 @@
             }).join('');
         }
 
-        let deleteIndex = null;
-        let detailsIndex = null;
-
         function confirmDeleteMinute(index) {
             deleteIndex = index;
             document.getElementById('deleteConfirmModal').style.display = 'block';
         }
 
-        document.getElementById('confirmDeleteBtn').onclick = function() {
+        async function confirmDelete() {
             if (deleteIndex !== null) {
-                const minutes = JSON.parse(localStorage.getItem('minutes')) || [];
-                minutes.splice(deleteIndex, 1);
-                localStorage.setItem('minutes', JSON.stringify(minutes));
+                try {
+                    const minute = allMinutes[deleteIndex];
+                    if (minute && minute.id) {
+                        // You'll need to implement deleteMinutes in firebase-db.js
+                        alert('Delete functionality needs to be implemented in Firebase');
+                        // await window.FirebaseDB.deleteMinutes(minute.id);
+                        // allMinutes = await window.FirebaseDB.getMinutes();
+                        // displayMinutes();
+                    }
+                } catch (error) {
+                    console.error('Error deleting minute:', error);
+                    alert('Error deleting minute. Please try again.');
+                }
                 deleteIndex = null;
                 document.getElementById('deleteConfirmModal').style.display = 'none';
-                displayMinutes();
                 closeModal();
             }
-        };
-        document.getElementById('cancelDeleteBtn').onclick = function() {
+        }
+
+        function cancelDelete() {
             deleteIndex = null;
             document.getElementById('deleteConfirmModal').style.display = 'none';
-        };
+        }
 
         function editMinute(index) {
-            // Placeholder: redirect to minutes-track.html with index as query param
             window.location.href = `minutes-track.html?edit=${index}`;
         }
 
         function showDetails(index) {
             detailsIndex = index;
-            const minutes = JSON.parse(localStorage.getItem('minutes')) || [];
-            const minute = minutes[index];
-            const members = JSON.parse(localStorage.getItem('members')) || [];
+            const minute = allMinutes[index];
 
             document.getElementById('modalTitle').textContent = toTitleCase(minute.activityName || minute.activityType);
-            // Use startDateTime if present for correct local date+time
             let dateField = minute.startDateTime || minute.activityDate;
-            if (!dateField && minute.startTime && !isNaN(new Date(minute.startTime).getTime())) {
-                dateField = minute.startTime;
-            }
             document.getElementById('modalMeta').innerHTML = `
-                <span><i class="fas fa-clock"></i> ${minute.duration}</span>
+                <span><i class="fas fa-clock"></i> ${minute.duration || '0:00'}</span>
                 <span><i class="fas fa-calendar"></i> ${formatDate(dateField)}</span>
                 <span><i class="fas fa-tag"></i> ${toTitleCase(minute.activityType)}</span>
             `;
-            document.getElementById('modalPurpose').textContent = minute.purpose;
+            document.getElementById('modalPurpose').textContent = minute.purpose || 'No purpose specified';
             document.getElementById('modalNotes').textContent = minute.notes || 'No notes available';
-
-            // Action items
-            const actionItemsList = document.getElementById('modalActionItems');
-            actionItemsList.innerHTML = (minute.actionItems || []).map(item => `
-                <li class="action-item ${item.completed ? 'completed' : ''}">
-                    <input type="checkbox" ${item.completed ? 'checked' : ''} disabled>
-                    <span>${item.text}</span>
-                </li>
-            `).join('');
 
             // Participants
             const participantsList = document.getElementById('modalParticipants');
-            participantsList.innerHTML = minute.participants.map(email => {
-                const member = members.find(m => m.email === email);
+            participantsList.innerHTML = (minute.participants || []).map(email => {
+                const member = allMembers.find(m => m.email === email);
                 return member ? `
                     <div class="participant-tag">
                         <i class="fas fa-user"></i>
@@ -702,9 +621,8 @@
             }).join('');
 
             document.getElementById('minutesModal').style.display = 'block';
-            // Attach modal delete/edit
-            document.getElementById('modalDeleteBtn').onclick = function() { confirmDeleteMinute(index); };
-            document.getElementById('modalEditBtn').onclick = function() { editMinute(index); };
+            document.getElementById('modalDeleteBtn').onclick = () => confirmDeleteMinute(index);
+            document.getElementById('modalEditBtn').onclick = () => editMinute(index);
         }
 
         function closeModal() {
@@ -714,39 +632,14 @@
         // Close modal when clicking outside
         window.onclick = function(event) {
             const modal = document.getElementById('minutesModal');
+            const deleteModal = document.getElementById('deleteConfirmModal');
             if (event.target === modal) {
                 closeModal();
             }
-        }
-        async function loadParticipantsFromFirebase() {
-            try {
-                const members = await window.FirebaseDB.getMembers();
-                const participantFilter = document.getElementById('participantFilter');
-                
-                participantFilter.innerHTML = '<option value="">All Participants</option>' +
-                    members.map(member => `
-                        <option value="${member.email}">${member.name}</option>
-                    `).join('');
-            } catch (error) {
-                console.error('Error loading participants:', error);
-            }
-        }
-
-        let allMinutes = [];
-
-        async function loadMinutesFromFirebase() {
-            try {
-                allMinutes = await window.FirebaseDB.getMinutes();
-                displayMinutes();
-            } catch (error) {
-                console.error('Error loading minutes:', error);
-                document.getElementById('minutesList').innerHTML = `
-                    <div class="no-minutes">
-                        <p>Error loading minutes. Please refresh the page.</p>
-                    </div>
-                `;
+            if (event.target === deleteModal) {
+                cancelDelete();
             }
         }
     </script>
 </body>
-</html> 
+</html>

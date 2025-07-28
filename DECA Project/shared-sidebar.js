@@ -1,4 +1,5 @@
 // shared-sidebar.js - Universal sidebar component
+console.log('✅ Sidebar script loaded!');
 document.addEventListener('DOMContentLoaded', () => {
     // Only add sidebar if it doesn't already exist (to avoid duplicates)
     if (!document.querySelector('.sidebar')) {
@@ -46,9 +47,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             <i class="fas fa-chevron-down arrow"></i>
                         </div>
                         <div class="dropdown-content">
-                            <a href="#">Track Time</a>
-                            <a href="#">View Log</a>
-                            <a href="#">Reports</a>
+                            <a href="minutes-track.html">Track Time</a>
+                            <a href="minutes-view.html">View Log</a>
+                            <a href="minutes-reports.html">Reports</a>
                         </div>
                     </div>
                     <div class="nav-item">
@@ -74,10 +75,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mainContent && !mainContent.classList.contains('content')) {
             mainContent.classList.add('content');
         }
+        initializeSidebar();
     }
 
     // Initialize sidebar functionality
-    initializeSidebar();
+    
 });
 
 function initializeSidebar() {
